@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>???</title>
+  <link href="https://fonts.googleapis.com/css2?family=Creepster&family=Share+Tech+Mono&family=UnifrakturMaguntia&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --blood: #8b0000;
+      --dim-red: #5a0000;
+      --gold: #c9a84c;
+      --dim-gold: #7a6020;
+      --fog: #1a1a1a;
+      --paper: #e8dcc0;
+      --paper-dark: #c5b48a;
+      --ink: #1a0f00;
+      --spider: #111;
+    }
+
+    html, body {
+      height: 100%;
+      background: #000;
+      color: #ccc;
+      font-family: 'Share Tech Mono', monospace;
+      overflow: hidden;
+    }
+
+    /* ── SCANLINES overlay ── */
+    body::after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background: repeating-linear-gradient(
+        0deg,
+        transparent,
+        transparent 2px,
+        rgba(0,0,0,0.18) 2px,
+        rgba(0,0,0,0.18) 4px
+      );
+      pointer-events: none;
+      z-index: 9999;
+    }
+
+    /* ── MENU SCREEN ── */
+    #menu {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(ellipse at center, #1c0a0a 0%, #000 80%);
+      z-index: 100;
+      transition: opacity 0.8s;
+    }
+
+    #menu.hidden { opacity: 0; pointer-events: none; }
+
+    .menu-title {
+      font-family: 'UnifrakturMaguntia', cursive;
+      font-size: clamp(2.5rem, 8vw, 5.5rem);
+      color: var(--blood);
+      text-shadow: 0 0 30px #8b000088, 0 0 60px #8b000044;
+      letter-spacing: 4px;
+      margin-bottom: 0.2em;
+      animation: flicker 4s infinite;
+    }
+
+    .menu-sub {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 0.85rem;
+      color: #555;
+      letter-spacing: 8px;
+      margin-bottom: 3.5rem;
+      text-transform: uppercase;
+    }
+
+    .menu-btn {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 1.1rem;
+      letter-spacing: 4px;
+      text-transform: uppercase;
+      padding: 0.8em 2.8em;
+      border: 1px solid var(--gold);
+      background: transparent;
+      color: var(--gold);
+      cursor: pointer;
+      position: relative;
+      transition: color 0.3s, border-color 0.3s;
+      margin: 0.5rem;
+    }
+
+    .menu-btn::before, .menu-btn::after {
+      content: '';
+      position: absolute;
+      width: 0;
+      height: 1px;
+      background: var(--gold);
+      transition: width 0.3s;
+      top: -1px;
+    }
+    .menu-btn::before { left: 50%; }
+    .menu-btn::after  { right: 50%; }
+    .menu-btn:hover::before, .menu-btn:hover::after { width: 50%; }
+    .menu-btn:hover { color: #fff; border-color: #fff; }
+
+    .menu-corner {
+      position: absolute;
+      width: 24px; height: 24px;
+      border-color: var(--dim-gold);
+      border-style: solid;
+    }
+    .menu-corner.tl { top: 18px; left: 18px; border-width: 1px 0 0 1px; }
+    .menu-corner.tr { top: 18px; right: 18px; border-width: 1px 1px 0 0; }
+    .menu-corner.bl { bottom: 18px; left: 18px; border-width: 0 0 1px 1px; }
+    .menu-corner.br { bottom: 18px; right: 18px; border-width: 0 1px 1px 0; }
+
+    @keyframes flicker {
+      0%,100% { opacity: 1; }
+      92% { opacity: 1; }
+      93% { opacity: 0.4; }
+      94% { opacity: 1; }
+      96% { opacity: 0.6; }
+      97% { opacity: 1; }
+    }
+
+    /* ── MAIN GAME AREA ── */
+    #game {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(ellipse at center, #0d0005 0%, #000 100%);
+      overflow: hidden;
+    }
+
+    /* ── SPIDER ── */
+    #spider-wrap {
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      animation: spiderDrop 3.2s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+      animation-delay: 0.6s;
+      opacity: 0;
+      z-index: 50;
+    }
+
+    @keyframes spiderDrop {
+      0%   { top: -160px; opacity: 1; }
+      70%  { top: 38vh; }
+      80%  { top: 34vh; }
+      100% { top: 38vh; opacity: 1; }
+    }
+
+    .thread {
+      width: 1px;
+      background: linear-gradient(to bottom, #444, #222);
+      height: 40vh;
+      margin-bottom: -4px;
+    }
+
+    .spider-svg { width: 80px; height: 80px; filter: drop-shadow(0 0 8px #8b000055); }
+
+    /* ── NOTE ── */
+    #note {
+      position: absolute;
+      left: 50%;
+      top: calc(38vh + 90px);
+      transform: translateX(-50%) rotate(-1.5deg);
+      width: min(400px, 90vw);
+      background: var(--paper);
+      border: 1px solid var(--paper-dark);
+      padding: 1.5rem 1.8rem;
+      box-shadow: 0 8px 32px #00000088, inset 0 0 40px #c5b48a44;
+      cursor: pointer;
+      opacity: 0;
+      animation: noteFall 0.5s ease-out forwards;
+      animation-delay: 3.4s;
+      z-index: 49;
+    }
+
+    @keyframes noteFall {
+      from { opacity: 0; transform: translateX(-50%) rotate(-1.5deg) translateY(-20px); }
+      to   { opacity: 1; transform: translateX(-50%) rotate(-1.5deg) translateY(0); }
+    }
+
+    .note-morse {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 0.72rem;
+      color: var(--ink);
+      line-height: 1.8;
+      word-break: break-all;
+      letter-spacing: 1px;
+    }
+
+    .note-hint {
+      margin-top: 0.8rem;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 0.65rem;
+      color: #7a6020;
+      text-align: center;
+      letter-spacing: 2px;
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+    /* ── INPUT OVERLAY ── */
+    #input-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.88);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 200;
+      flex-direction: column;
+      gap: 1.2rem;
+      padding: 2rem;
+    }
+
+    #input-overlay.active { display: flex; }
+
+    .overlay-label {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 0.75rem;
+      color: #666;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+    }
+
+    #answer-input {
+      width: min(520px, 90vw);
+      background: transparent;
+      border: none;
+      border-bottom: 1px solid var(--gold);
+      color: var(--gold);
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 1rem;
+      padding: 0.6rem 0.2rem;
+      outline: none;
+      text-align: center;
+      caret-color: var(--blood);
+      letter-spacing: 1px;
+    }
+
+    #answer-input::placeholder { color: #444; }
+
+    #submit-btn {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 0.8rem;
+      letter-spacing: 3px;
+      padding: 0.6em 2em;
+      border: 1px solid #444;
+      background: transparent;
+      color: #666;
+      cursor: pointer;
+      text-transform: uppercase;
+      transition: all 0.3s;
+    }
+
+    #submit-btn:hover { border-color: var(--gold); color: var(--gold); }
+
+    #error-msg {
+      font-size: 0.7rem;
+      color: var(--blood);
+      letter-spacing: 2px;
+      height: 1em;
+      animation: shake 0.3s;
+    }
+
+    @keyframes shake {
+      0%,100%{transform:translateX(0)}
+      25%{transform:translateX(-6px)}
+      75%{transform:translateX(6px)}
+    }
+
+    #close-overlay {
+      position: absolute;
+      top: 1.5rem; right: 2rem;
+      background: none;
+      border: none;
+      color: #444;
+      font-size: 1.5rem;
+      cursor: pointer;
+      font-family: monospace;
+      transition: color 0.2s;
+    }
+    #close-overlay:hover { color: #888; }
+
+    /* ── COUNTDOWN SCREEN ── */
+    #countdown-screen {
+      position: fixed;
+      inset: 0;
+      background: #000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 1.5rem;
+      z-index: 300;
+    }
+
+    #countdown-screen.active { display: flex; }
+
+    .cd-label {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 0.7rem;
+      color: #444;
+      letter-spacing: 5px;
+      text-transform: uppercase;
+    }
+
+    #countdown-display {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: clamp(2rem, 8vw, 4.5rem);
+      color: var(--blood);
+      letter-spacing: 6px;
+      text-shadow: 0 0 20px #8b000088;
+      animation: flicker 6s infinite;
+    }
+
+    .cd-sub {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 0.65rem;
+      color: #333;
+      letter-spacing: 4px;
+      text-align: center;
+      max-width: 320px;
+    }
+
+    /* decorative lines */
+    .cd-line {
+      width: 1px;
+      height: 40px;
+      background: var(--dim-red);
+      opacity: 0.5;
+    }
+
+    /* ── AMBIENT PARTICLES ── */
+    .particle {
+      position: absolute;
+      width: 2px; height: 2px;
+      border-radius: 50%;
+      background: var(--blood);
+      opacity: 0;
+      animation: float var(--dur) ease-in-out infinite;
+      animation-delay: var(--delay);
+      left: var(--x);
+      top: var(--y);
+    }
+
+    @keyframes float {
+      0%   { opacity: 0; transform: translateY(0) scale(1); }
+      20%  { opacity: 0.6; }
+      80%  { opacity: 0.3; }
+      100% { opacity: 0; transform: translateY(-120px) scale(0.3); }
+    }
+
+    /* ── WEB LINES (background) ── */
+    #web-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0.07;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+
+<!-- MENU -->
+<div id="menu">
+  <div class="menu-corner tl"></div>
+  <div class="menu-corner tr"></div>
+  <div class="menu-corner bl"></div>
+  <div class="menu-corner br"></div>
+
+  <h1 class="menu-title">A Teia</h1>
+  <p class="menu-sub">você está sendo observado</p>
+
+  <button class="menu-btn" onclick="handleOpen()">▶ &nbsp; Abrir</button>
+  <button class="menu-btn" style="opacity:0.3; cursor:not-allowed;">◈ &nbsp; Configurações</button>
+  <button class="menu-btn" style="opacity:0.3; cursor:not-allowed;">✦ &nbsp; Recordes</button>
+</div>
+
+<!-- GAME -->
+<div id="game">
+  <!-- background web SVG -->
+  <svg id="web-svg" viewBox="0 0 800 600" preserveAspectRatio="xMidYMid slice">
+    <line x1="400" y1="0" x2="0"   y2="600" stroke="#8b0000" stroke-width="0.5"/>
+    <line x1="400" y1="0" x2="200" y2="600" stroke="#8b0000" stroke-width="0.5"/>
+    <line x1="400" y1="0" x2="400" y2="600" stroke="#8b0000" stroke-width="0.5"/>
+    <line x1="400" y1="0" x2="600" y2="600" stroke="#8b0000" stroke-width="0.5"/>
+    <line x1="400" y1="0" x2="800" y2="600" stroke="#8b0000" stroke-width="0.5"/>
+    <ellipse cx="400" cy="0" rx="80"  ry="60"  fill="none" stroke="#8b0000" stroke-width="0.5"/>
+    <ellipse cx="400" cy="0" rx="180" ry="140" fill="none" stroke="#8b0000" stroke-width="0.5"/>
+    <ellipse cx="400" cy="0" rx="300" ry="240" fill="none" stroke="#8b0000" stroke-width="0.5"/>
+    <ellipse cx="400" cy="0" rx="430" ry="360" fill="none" stroke="#8b0000" stroke-width="0.5"/>
+    <ellipse cx="400" cy="0" rx="580" ry="500" fill="none" stroke="#8b0000" stroke-width="0.5"/>
+  </svg>
+
+  <!-- particles -->
+  <div id="particles"></div>
+
+  <!-- spider + thread -->
+  <div id="spider-wrap">
+    <div class="thread" id="thread"></div>
+    <svg class="spider-svg" viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <!-- legs left -->
+      <line x1="28" y1="36" x2="4"  y2="22" stroke="#222" stroke-width="2" stroke-linecap="round"/>
+      <line x1="26" y1="40" x2="2"  y2="40" stroke="#222" stroke-width="2" stroke-linecap="round"/>
+      <line x1="28" y1="44" x2="6"  y2="56" stroke="#222" stroke-width="2" stroke-linecap="round"/>
+      <line x1="30" y1="48" x2="12" y2="64" stroke="#222" stroke-width="2" stroke-linecap="round"/>
+      <!-- legs right -->
+      <line x1="52" y1="36" x2="76" y2="22" stroke="#222" stroke-width="2" stroke-linecap="round"/>
+      <line x1="54" y1="40" x2="78" y2="40" stroke="#222" stroke-width="2" stroke-linecap="round"/>
+      <line x1="52" y1="44" x2="74" y2="56" stroke="#222" stroke-width="2" stroke-linecap="round"/>
+      <line x1="50" y1="48" x2="68" y2="64" stroke="#222" stroke-width="2" stroke-linecap="round"/>
+      <!-- body -->
+      <ellipse cx="40" cy="34" rx="12" ry="14" fill="#111" stroke="#8b0000" stroke-width="0.8"/>
+      <!-- abdomen -->
+      <ellipse cx="40" cy="54" rx="14" ry="16" fill="#111" stroke="#8b0000" stroke-width="0.8"/>
+      <!-- hourglass -->
+      <ellipse cx="40" cy="54" rx="5" ry="7" fill="#8b0000" opacity="0.7"/>
+      <!-- eyes -->
+      <circle cx="35" cy="30" r="2" fill="#8b0000"/>
+      <circle cx="45" cy="30" r="2" fill="#8b0000"/>
+      <circle cx="37" cy="34" r="1.2" fill="#8b0000"/>
+      <circle cx="43" cy="34" r="1.2" fill="#8b0000"/>
+    </svg>
+  </div>
+
+  <!-- note -->
+  <div id="note" onclick="openInput()">
+    <p class="note-morse">
+      .- / .- .-. .- -. .... .- / ... --- -... . / .--. . .-.. --- ... / .-.. ..- --. .- .-. . ... / . / -. . -- / ... . -- .--. .-. . / --- --.- ..- . / .--. .- .-. . -.-. . / ... . .-. / -- .- .. ... / ..-. .- -.-. .. .-.. &nbsp;&nbsp; --- / -.-. .- -- .. -. .... --- / -.-. --- .-. .-. . - --- --..-- / -.-. ..- .. -.. .- -.. --- / -.-. --- -- / --- ... / .... --- -- . -. ... / -.. . / .--. .-. . - --- ...
+    </p>
+    <p class="note-hint">[ clique para decifrar ]</p>
+  </div>
+</div>
+
+<!-- INPUT OVERLAY -->
+<div id="input-overlay">
+  <button id="close-overlay" onclick="closeInput()">✕</button>
+  <p class="overlay-label">decifre a mensagem</p>
+  <input id="answer-input" type="text" placeholder="digite sua resposta..." autocomplete="off" spellcheck="false" />
+  <button id="submit-btn" onclick="checkAnswer()">Confirmar</button>
+  <p id="error-msg"></p>
+</div>
+
+<!-- COUNTDOWN SCREEN -->
+<div id="countdown-screen">
+  <div class="cd-line"></div>
+  <p class="cd-label">próxima transmissão em</p>
+  <div id="countdown-display">00:00:00:00</div>
+  <p class="cd-sub">os homens de preto estão ouvindo.<br/>aguarde o sinal.</p>
+  <div class="cd-line"></div>
+</div>
+
+<script>
+  /* ── ANSWER ── */
+  const CORRECT = "A weak person only realizes they are weak when they see someone stronger.";
+
+  /* ── TARGET DATE: segunda 12/05/2026 19:30 BRT (UTC-3) ── */
+  const TARGET = new Date("2026-05-12T19:30:00-03:00").getTime();
+
+  /* ── MENU: "Abrir" does nothing visually but triggers spider after 1.2s ── */
+  let spiderTriggered = false;
+  function handleOpen() {
+    if (spiderTriggered) return;
+    spiderTriggered = true;
+    /* hide menu after brief pause — spider is already in #game behind */
+    setTimeout(() => {
+      document.getElementById('menu').classList.add('hidden');
+    }, 900);
+  }
+
+  /* ── PARTICLES ── */
+  const pc = document.getElementById('particles');
+  for (let i = 0; i < 28; i++) {
+    const d = document.createElement('div');
+    d.className = 'particle';
+    d.style.setProperty('--x',     Math.random() * 100 + 'vw');
+    d.style.setProperty('--y',     (30 + Math.random() * 60) + 'vh');
+    d.style.setProperty('--dur',   (4 + Math.random() * 8) + 's');
+    d.style.setProperty('--delay', (Math.random() * 6) + 's');
+    pc.appendChild(d);
+  }
+
+  /* ── INPUT ── */
+  function openInput() {
+    document.getElementById('input-overlay').classList.add('active');
+    document.getElementById('answer-input').focus();
+  }
+
+  function closeInput() {
+    document.getElementById('input-overlay').classList.remove('active');
+    document.getElementById('error-msg').textContent = '';
+    document.getElementById('answer-input').value = '';
+  }
+
+  document.getElementById('answer-input').addEventListener('keydown', e => {
+    if (e.key === 'Enter') checkAnswer();
+  });
+
+  function checkAnswer() {
+    const val = document.getElementById('answer-input').value.trim();
+    if (val.toLowerCase() === CORRECT.toLowerCase()) {
+      document.getElementById('input-overlay').classList.remove('active');
+      showCountdown();
+    } else {
+      const err = document.getElementById('error-msg');
+      err.textContent = '// acesso negado //';
+      err.style.animation = 'none';
+      void err.offsetWidth;
+      err.style.animation = 'shake 0.3s';
+    }
+  }
+
+  /* ── COUNTDOWN ── */
+  function showCountdown() {
+    const screen = document.getElementById('countdown-screen');
+    screen.classList.add('active');
+    tick();
+    setInterval(tick, 1000);
+  }
+
+  function tick() {
+    const now  = Date.now();
+    const diff = TARGET - now;
+    const el   = document.getElementById('countdown-display');
+
+    if (diff <= 0) {
+      el.textContent = '// TRANSMISSÃO INICIADA //';
+      return;
+    }
+
+    const days  = Math.floor(diff / 86400000);
+    const hours = Math.floor((diff % 86400000) / 3600000);
+    const mins  = Math.floor((diff % 3600000)  / 60000);
+    const secs  = Math.floor((diff % 60000)    / 1000);
+
+    el.textContent =
+      pad(days)  + 'd ' +
+      pad(hours) + 'h ' +
+      pad(mins)  + 'm ' +
+      pad(secs)  + 's';
+  }
+
+  function pad(n) { return String(n).padStart(2, '0'); }
+</script>
+</body>
+</html>
